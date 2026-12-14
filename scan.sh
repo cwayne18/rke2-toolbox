@@ -423,7 +423,12 @@ else
     # the default RKE2 airgap tarball (images-core + images-canal), but we still
     # want to scan them. They are reported in a separate, clearly delineated
     # section so it is obvious they are not part of the default install.
-    optional_groups="cilium calico vsphere multus harvester"
+    optional_groups="cilium calico vsphere multus"
+
+    # Image groups excluded from CVE scanning entirely (not reported in either
+    # the default or optional section), mirroring check_images.sh's
+    # exclude_pattern for images that aren't tracked at all.
+    excluded_groups="harvester"
 
     optional_files=()
     find_default_exclude=( ! -name 'images.txt' )
@@ -434,6 +439,11 @@ else
         # those images are reported only in the optional section. Matching is by
         # file name (not image reference) so default images such as
         # hardened-calico in images-canal.txt are not accidentally dropped.
+        find_default_exclude+=( ! -name "images-${grp}.txt" )
+    done
+    for grp in $excluded_groups; do
+        # Also exclude from the default list, but do NOT add to optional_files,
+        # so these images are scanned/reported nowhere.
         find_default_exclude+=( ! -name "images-${grp}.txt" )
     done
 
@@ -1433,7 +1443,7 @@ if (( optional_count > 0 )); then
         echo ""
         echo "## Optional Add-on Images (Not in Default Tarball)"
         echo ""
-        echo "> ⚠️ The images in this section are **not** part of the default RKE2 airgap tarball (\`images-core\` + \`images-canal\`). They ship with optional add-ons — Cilium, Calico, vSphere, Multus, and Harvester. Use the toggle above to show or hide them."
+        echo "> ⚠️ The images in this section are **not** part of the default RKE2 airgap tarball (\`images-core\` + \`images-canal\`). They ship with optional add-ons — Cilium, Calico, vSphere, and Multus. Use the toggle above to show or hide them."
         echo ""
 
         echo "### Optional CVEs by Severity"
