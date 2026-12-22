@@ -342,7 +342,9 @@ else
             echo "Error: no ingress-nginx images tagged ${ingress_nginx_hardened_tag} were generated"
             exit 1
         fi
+    fi
 
+    if [[ "$use_prime_ingress" == "true" ]]; then
         # PR rancher/rke2#10696 introduced PRIME-only hardened vsphere images, and
         # rancher/rke2@f2f8846 later did the same for calico. build-images emits
         # these hardened variants only when REGISTRY != docker.io; the default run
@@ -351,7 +353,8 @@ else
         # registry and swap them in so the scan reflects the hardened images
         # shipped in PRIME builds. On branches predating the relevant PR, a given
         # group's list is identical regardless of the registry, so this is
-        # effectively a no-op there.
+        # effectively a no-op there. This is independent of ingress-nginx, which
+        # master no longer ships.
         prime_hardened_groups="vsphere calico"
         prime_build_dir="$work_dir/build-prime"
         mkdir -p "$prime_build_dir"
