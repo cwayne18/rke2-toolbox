@@ -280,13 +280,20 @@ else
 
     chmod +x "$clone_dir/scripts/build-images"
 
+    ingress_nginx_hardened_tag=""
+    ingress_nginx_prime_tag=""
     if [[ "$use_prime_ingress" == "true" ]]; then
         ingress_nginx_hardened_tag=$(sed -n 's/^INGRESS_NGINX_HARDENED_TAG=//p' "$clone_dir/scripts/build-images" | head -n 1)
         ingress_nginx_prime_tag=$(sed -n 's/^INGRESS_NGINX_PRIME_TAG=//p' "$clone_dir/scripts/build-images" | head -n 1)
 
         if [[ -z "$ingress_nginx_hardened_tag" || -z "$ingress_nginx_prime_tag" ]]; then
-            echo "Error: failed to determine ingress-nginx hardened/prime tags from build-images"
-            exit 1
+            # rancher/rke2 dropped ingress-nginx from build-images on master (it now
+            # ships hardened-traefik instead); older release branches still define
+            # these tags. Skip the ingress-nginx hardened->prime rewrite below
+            # instead of failing the scan.
+            echo "Notice: build-images defines no ingress-nginx hardened/prime tags; skipping ingress-nginx prime rewrite"
+            ingress_nginx_hardened_tag=""
+            ingress_nginx_prime_tag=""
         fi
     fi
 
@@ -316,7 +323,7 @@ else
         exit 1
     fi
 
-    if [[ "$use_prime_ingress" == "true" ]]; then
+    if [[ -n "$ingress_nginx_hardened_tag" ]]; then
         # The ingress-nginx images may be written to a dedicated
         # images-ingress-nginx.txt (master) or folded into images-core.txt
         # (release branches). Rewrite the hardened tag to the prime tag wherever
